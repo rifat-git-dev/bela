@@ -49,6 +49,11 @@ export const ranOut = (c: Claim, f: Food, now: number) => isOpen(c) && f.safeAt 
 /** 100 units are one kilometre. */
 export const project = ([lat, lon]: [number, number]): [number, number] => [(lon - 90.395) * 10160, -(lat - 23.762) * 11100];
 export const place = (area: string) => project(AREAS[area] ?? AREAS.Farmgate);
+/** The closest area to a real position, or nothing when it is far outside the city. */
+export function nearestArea(lat: number, lon: number): string | null {
+  const [x, y] = project([lat, lon]), [area, d] = Object.keys(AREAS).map(a => { const [ax, ay] = place(a); return [a, Math.hypot(ax - x, ay - y)] as const; }).sort((a, b) => a[1] - b[1])[0];
+  return d < 800 ? area : null;
+}
 /** Planning values for this version: time to pack, and straight-line speed through traffic. */
 export const HANDOVER_MIN = 15, KM_PER_HOUR = 7;
 export function travelMin(a: string, b: string) {
