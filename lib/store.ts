@@ -1,18 +1,23 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import { HOUR, MAX_ABOUT, MAX_TEXT, MIN, SALE_STOPS_BEFORE, available, canReach, hasPhone, isLive, isOpen, isStaff, peopleFor, promised, ranOut, stageOf, talkOf } from './rules';
+import { latin, own, setWords, tr, type Lang } from './lang';
 import { newCode, newId, newPost, sampleFoods, samplePosts, seed } from './seed';
 import type { Art, Claim, DB, Food, Mode, Part, Role, Settings, Storage, Topic, User } from './types';
 
 /* Phase 1 keeps the records in this browser. Every rule is checked here again,
    so hiding a button is never the only control. Phase 2 moves these actions to a server. */
 
-interface State { db: DB | null; userId: string | null; now: number; ahead: number; toast: string; seen: Record<string, number> }
-const KEY = 'bela:data:v3', WHO = 'bela:user:v1', SEEN = 'bela:seen:v2';
-let state: State = { db: null, userId: null, now: 0, ahead: 0, toast: '', seen: {} };
+interface State { db: DB | null; userId: string | null; now: number; ahead: number; toast: string; seen: Record<string, number>; lang: Lang }
+const KEY = 'bela:data:v3', WHO = 'bela:user:v1', SEEN = 'bela:seen:v2', LANG = 'bela:lang';
+let state: State = { db: null, userId: null, now: 0, ahead: 0, toast: '', seen: {}, lang: 'en' };
 const blank = state, listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach(l => l()); };
 const read = (): DB | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { return null; } };
+
+const savedLang = (): Lang => localStorage.getItem(LANG) === 'bn' ? 'bn' : 'en';
+function speak(lang: Lang) { setWords(lang); set({ lang, toast: '' }); }
+export function changeLang(lang: Lang) { localStorage.setItem(LANG, lang); speak(lang); }
 
 let running = false;
 function start() {
@@ -20,9 +25,10 @@ function start() {
   const now = Date.now(); let db = read();
   if (!db) { db = seed(now); localStorage.setItem(KEY, JSON.stringify(db)); }
   /* The signed-in person is kept per tab, so two tabs can show two roles side by side. */
+  speak(savedLang());
   set({ db, now, userId: sessionStorage.getItem(WHO), seen: JSON.parse(localStorage.getItem(SEEN) ?? '{}') });
   setInterval(() => set({ now: Date.now() + state.ahead }), 1000);
-  addEventListener('storage', e => { if (e.key === KEY) set({ db: read() ?? state.db }); });
+  addEventListener('storage', e => { if (e.key === KEY) set({ db: read() ?? state.db }); if (e.key === LANG) speak(savedLang()); });
 }
 const subscribe = (l: () => void) => { listeners.add(l); start(); return () => { listeners.delete(l); }; };
 
@@ -32,13 +38,13 @@ export function useBela() {
 }
 
 let timer: ReturnType<typeof setTimeout>;
-export function say(toast: string) { clearTimeout(timer); set({ toast }); timer = setTimeout(() => set({ toast: '' }), 4500); }
+export function say(toast: string) { clearTimeout(timer); set({ toast: tr(toast) }); timer = setTimeout(() => set({ toast: '' }), 4500); }
 
 /** Runs one action on a copy. A returned string is the reason it was refused; nothing is saved then. */
 function act(done: string, fn: (db: DB, me: User, now: number) => string | void): string {
   const db = structuredClone(read() ?? state.db!), me = db.users.find(u => u.id === state.userId);
   const no = !me ? 'Sign in first.' : me.suspended ? 'This account is paused. Contact a moderator.' : fn(db, me, state.now);
-  if (no) { say(no); return no; }
+  if (no) { say(no); return tr(no); }
   localStorage.setItem(KEY, JSON.stringify(db)); set({ db }); if (done) say(done);
   return '';
 }
@@ -71,11 +77,11 @@ export function planFood(v: NewFood, s: Settings, now: number) {
   const cookedAt = now - v.cookedAgo * MIN, safeAt = cookedAt + s.hours[v.storage] * HOUR, left = safeAt - now;
   const saleEnds = v.mode === 'give' ? 0 : safeAt - SALE_STOPS_BEFORE[v.mode], maxPrice = Math.floor(v.was * s.maxPricePercent / 100);
   const time = left < 30 * MIN ? 'This food has too little safe time left to hand over.' : v.mode !== 'give' && saleEnds - now < 10 * MIN ? 'There is not enough time left to sell this. Gift it instead.' : '';
-  const price = v.mode === 'give' ? '' : v.was <= 0 ? 'Enter the usual price.' : v.price <= 0 ? 'Enter your price.' : v.price > maxPrice ? `The price can be ৳${maxPrice} at most, ${s.maxPricePercent}% of the usual price.` : '';
+  const price = v.mode === 'give' ? '' : v.was <= 0 ? 'Enter the usual price.' : v.price <= 0 ? 'Enter your price.' : v.price > maxPrice ? tr('The price can be ৳{most} at most, {percent}% of the usual price.', { most: maxPrice, percent: s.maxPricePercent }) : '';
   const name = v.name.trim() ? '' : 'Give the food a name.', total = v.total >= 1 && v.total <= 1000 && Number.isInteger(v.total) ? '' : 'Enter a number from 1 to 1000.';
-  const about = !v.about.trim() ? 'Describe the food in a few words.' : v.about.length > MAX_ABOUT ? `Keep the description under ${MAX_ABOUT} letters.` : hasPhone(v.about) ? 'Keep phone numbers out of the description.' : '';
+  const about = !v.about.trim() ? 'Describe the food in a few words.' : v.about.length > MAX_ABOUT ? tr('Keep the description under {n} letters.', { n: MAX_ABOUT }) : hasPhone(v.about) ? 'Keep phone numbers out of the description.' : '';
   const has = v.has ? '' : 'Tick what is in the food, or None of these.';
-  return { cookedAt, safeAt, saleEnds, maxPrice, errors: { name, about, has, total, time, price } };
+  return { cookedAt, safeAt, saleEnds, maxPrice, errors: { name: tr(name), about: tr(about), has: tr(has), total: tr(total), time: tr(time), price: tr(price) } };
 }
 /** Puts new food on Bela. A gift is also announced in the chat. */
 function addFood(db: DB, me: User, v: NewFood, now: number, text = '', forId: string | null = null): Food | string {
@@ -158,10 +164,10 @@ export const deliver = (id: string, code: string) => act('Delivered. Thank you f
 /* ---------- Adda, the community chat ---------- */
 /** Why a message cannot be sent, or an empty string. */
 function refuse(db: DB, me: User, text: string) {
-  if (text.length > MAX_TEXT) return `Keep it under ${MAX_TEXT} letters.`;
+  if (text.length > MAX_TEXT) return tr('Keep it under {n} letters.', { n: MAX_TEXT });
   if (hasPhone(text)) return 'Keep phone numbers out of the chat. Bela connects you with a code.';
   const mine = db.claims.filter(c => isOpen(c) && (c.userId === me.id || c.volunteerId === me.id || food(db, c.foodId).donorId === me.id));
-  if (mine.some(c => new RegExp(`(^|\\D)(${c.pickupCode}|${c.dropCode})(\\D|$)`).test(text))) return 'That looks like a delivery code. Show it only when you meet.';
+  if (mine.some(c => new RegExp(`(^|\\D)(${c.pickupCode}|${c.dropCode})(\\D|$)`).test(latin(text)))) return 'That looks like a delivery code. Show it only when you meet.';
   return '';
 }
 export const sendText = (topic: Topic, words: string) => act('', (db, me, now) => {
@@ -188,7 +194,7 @@ export const sendGift = (v: NewFood, needId: string | null) => act('', (db, me, 
   if (!need) return;
   const to = db.users.find(u => u.id === need.userId)!;
   if (to.role !== 'shelter' || !to.verified || to.suspended) return 'This shelter cannot receive food right now.';
-  if (!canReach(f, me.area, to.area, now)) return `This food cannot reach ${to.area} in time.`;
+  if (!canReach(f, me.area, to.area, now)) return tr('This food cannot reach {area} in time.', { area: own(to.area) });
   db.claims.push({ id: newId(), foodId: f.id, userId: to.id, kind: 'gift', qty: Math.min(v.total, left), price: 0, status: 'requested', volunteerId: null, pickupCode: newCode(), dropCode: newCode(), at: now, feedback: null });
 });
 export const removePost = (id: string) => act('Message removed.', (db, me) => { const p = db.posts.find(x => x.id === id)!; if (p.userId !== me.id && !isStaff(me)) return NOT_YOURS; p.removed = true; });

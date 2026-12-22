@@ -34,6 +34,8 @@ A pop-up chat with four topics: Gifts, Needs, Food safety and Volunteers. Kitche
 
 ## Main rules
 
+- Trips follow the roads on the map (`lib/dhaka.ts`). The map is a sketch, so the times are estimates.
+- Everything can be read in Bangla or English. All Bangla words are in `lib/bn.ts`; what people write themselves stays as they wrote it.
 - Every food has a short description, and the kitchen must say whether it has beef, mutton, chicken, fish, egg, milk or nuts.
 - Available meals = total − every order and request that was not cancelled.
 - A sale stops early so the rest can still reach a shelter as a gift.

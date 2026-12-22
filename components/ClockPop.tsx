@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { MIN, clock } from '@/lib/rules';
 import { setAhead, startOver, useBela } from '@/lib/store';
+import { tr } from '@/lib/lang';
 
 const MAX = 280;
 
@@ -38,14 +39,14 @@ export default function ClockPop({ open, setOpen }: { open: boolean; setOpen: (o
     run.current = setInterval(() => { const p = ms ? Math.min(1, (Date.now() - t0) / ms) : 1; setAhead((from + (goal - from) * (1 - (1 - p) ** 3)) * MIN); if (p === 1) clearInterval(run.current); }, 33);
   };
   if (!db) return null;
-  const later = min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min} min`;
+  const later = min >= 60 ? tr('{h}h {m}m', { h: Math.floor(min / 60), m: min % 60 }) : tr('{n} min', { n: min });
   return <div className="clockpop" ref={box}>
-    {open && <div className="bubble" id="clock-bubble" role="group" aria-label="Move the clock">
-      <div className="bubble-top"><Face now={now} /><p><b className="num">{clock(now)}</b><span>{min ? `${later} from now` : 'Right now'}</span></p><button className="close" onClick={() => { setOpen(false); button.current?.focus(); }} aria-label="Close">×</button></div>
-      <input type="range" min={0} max={MAX} step={1} value={min} onChange={e => { clearInterval(run.current); setAhead(+e.target.value * MIN); }} aria-label="Move the clock" aria-valuetext={clock(now)} />
-      <div className="jumps"><button onClick={() => sweep(min + 30)} disabled={min >= MAX}>+30 min</button><button onClick={() => sweep(min + 60)} disabled={min >= MAX}>+1 hour</button><button onClick={() => sweep(0)} disabled={!min}>Now</button></div>
-      <p className="note">Demo with sample data. <button onClick={() => { if (confirm('Clear everything you did in this demo and start again?')) { clearInterval(run.current); startOver(); setOpen(false); router.push('/'); } }}>Start over</button></p>
+    {open && <div className="bubble" id="clock-bubble" role="group" aria-label={tr('Move the clock')}>
+      <div className="bubble-top"><Face now={now} /><p><b className="num">{clock(now)}</b><span>{min ? tr('{time} from now', { time: later }) : tr('Right now')}</span></p><button className="close" onClick={() => { setOpen(false); button.current?.focus(); }} aria-label={tr('Close')}>×</button></div>
+      <input type="range" min={0} max={MAX} step={1} value={min} onChange={e => { clearInterval(run.current); setAhead(+e.target.value * MIN); }} aria-label={tr('Move the clock')} aria-valuetext={clock(now)} />
+      <div className="jumps"><button onClick={() => sweep(min + 30)} disabled={min >= MAX}>{tr('+30 min')}</button><button onClick={() => sweep(min + 60)} disabled={min >= MAX}>{tr('+1 hour')}</button><button onClick={() => sweep(0)} disabled={!min}>{tr('Now')}</button></div>
+      <p className="note">{tr('Demo with sample data.')} <button onClick={() => { if (confirm(tr('Clear everything you did in this demo and start again?'))) { clearInterval(run.current); startOver(); setOpen(false); router.push('/'); } }}>{tr('Start over')}</button></p>
     </div>}
-    <button ref={button} className={`clockbtn${min ? ' moved' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="clock-bubble" aria-label={`Move the clock. It shows ${clock(now)}`}><Face now={now} /><span className="num">{clock(now)}</span></button>
+    <button ref={button} className={`clockbtn${min ? ' moved' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="clock-bubble" aria-label={tr('Move the clock. It shows {time}', { time: clock(now) })}><Face now={now} /><span className="num">{clock(now)}</span></button>
   </div>;
 }
