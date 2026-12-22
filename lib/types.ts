@@ -27,5 +27,18 @@ export interface Claim {
   feedback: { good: boolean; note: string; solved: boolean } | null;
 }
 
+export type Topic = 'gifts' | 'needs' | 'safety' | 'rides';
+/** One chat message. A gift points to its food. A need says how many meals a shelter is asking for. */
+export interface Post {
+  id: string; topic: Topic; userId: string; text: string; at: number;
+  foodId: string | null; need: number;
+  /** Set on a gift that answers one shelter's request. */
+  forId: string | null;
+  reports: string[]; removed: boolean;
+}
+
+/** A private talk between two people, started from one chat message. */
+export interface Talk { id: string; postId: string; people: [string, string]; lines: { userId: string; text: string; at: number }[]; reportedBy: string[]; closed: boolean }
+
 export interface Settings { hours: Record<Storage, number>; maxPricePercent: number }
-export interface DB { users: User[]; foods: Food[]; claims: Claim[]; settings: Settings }
+export interface DB { users: User[]; foods: Food[]; claims: Claim[]; posts: Post[]; talks: Talk[]; settings: Settings }

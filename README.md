@@ -26,6 +26,12 @@ Open http://localhost:3230 and choose a sample account.
 | Moderator | Approves shelters, finds volunteers, solves problems |
 | Super Admin | Everything a moderator does, plus roles, totals and limits |
 
+## Adda, the community chat
+
+A pop-up chat with four topics: Gifts, Needs, Food safety and Volunteers. Kitchens gift food from it, shelters receive food or ask for it, and a gift that answers a request is kept for that shelter. Phone numbers and delivery codes are blocked, and anyone can report a message to a moderator.
+
+**Talk privately** under a message opens a separate talk with its writer. On a gift, the kitchen, the receiver and the volunteer can also reach each other. A moderator can read a private talk only after one of the two people reports it.
+
 ## Main rules
 
 - Available meals = total − every order and request that was not cancelled.

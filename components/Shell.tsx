@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { MIN, ROLES, clock } from '@/lib/rules';
-import { setAhead, signOut, startOver, useBela } from '@/lib/store';
+import Corner from './Corner';
+import { ROLES } from '@/lib/rules';
+import { signOut, useBela } from '@/lib/store';
 import type { Role } from '@/lib/types';
 
 const FIND = ['/', 'Find food'], MAP = ['/map', 'Map'], THANKS = ['/donors', 'Top kitchens'];
@@ -23,7 +24,7 @@ function flip() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { db, user, now, ahead, toast } = useBela(), path = usePathname().replace(/(.)\/$/, '$1'), router = useRouter();
+  const { user, toast } = useBela(), path = usePathname().replace(/(.)\/$/, '$1'), router = useRouter();
   return <>
     <header className="head">
       <Link className="logo" href="/" lang="bn" aria-label="Bela, home">বেলা</Link>
@@ -35,11 +36,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
     </header>
     <main>{children}</main>
-    {db && <footer className="demo">
-      <label className="clock">Move the clock<input type="range" min={0} max={280} step={1} value={Math.round(ahead / MIN)} onChange={e => setAhead(+e.target.value * MIN)} aria-valuetext={clock(now)} /><output className="num">{clock(now)}</output></label>
-      <span>Demo with sample data.</span>
-      <button onClick={() => { if (confirm('Clear everything you did in this demo and start again?')) { startOver(); router.push('/'); } }}>Start over</button>
-    </footer>}
+    <Corner />
     <p className={`toast${toast ? ' on' : ''}`} role="status">{toast}</p>
   </>;
 }

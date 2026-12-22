@@ -1,4 +1,4 @@
-import type { Claim, DB, Food, Role, Stage, Storage, User } from './types';
+import type { Art, Claim, DB, Food, Post, Role, Stage, Storage, Topic, User } from './types';
 
 export const MIN = 60_000, HOUR = 60 * MIN;
 
@@ -76,7 +76,44 @@ export const soldBy = (db: DB, u: User) => u.past.sold + mealsOf(db, u.id, 'coll
 export const badgeFor = (meals: number): Badge | null => BADGES.filter(b => meals >= b.at).at(-1) ?? null;
 export const nextBadge = (meals: number): Badge | null => BADGES.find(b => meals < b.at) ?? null;
 
+/* ---------- Adda, the community chat ---------- */
+
+export const TOPICS: { id: Topic; name: string; about: string }[] = [
+  { id: 'gifts', name: 'Gifts', about: 'Kitchens gift food here. Shelters receive it here.' },
+  { id: 'needs', name: 'Needs', about: 'Shelters say how many meals they need tonight.' },
+  { id: 'safety', name: 'Food safety', about: 'Ask before you serve.' },
+  { id: 'rides', name: 'Volunteers', about: 'Plan who carries what.' },
+];
+/** Meals already on the way to the shelter that asked. */
+export function promised(db: DB, need: Post) {
+  const gifts = new Set(db.posts.filter(p => p.forId === need.id).map(p => p.foodId));
+  return db.claims.reduce((n, c) => n + (c.userId === need.userId && gifts.has(c.foodId) && c.status !== 'cancelled' && c.status !== 'rejected' ? c.qty : 0), 0);
+}
+/** Who this person may talk to about a message: its writer, and anyone who shares a delivery of that gift with them. */
+export function peopleFor(db: DB, post: Post, me: User): { id: string; why: string }[] {
+  const out = new Map<string, string>(), add = (id: string | null, why: string) => { if (id && id !== me.id && !out.has(id)) out.set(id, why); };
+  const gifts = post.need ? db.posts.filter(p => p.forId === post.id) : post.foodId ? [post] : [];
+  add(post.userId, post.foodId ? 'Gave this food' : post.need ? 'Asked for food' : 'Wrote this message');
+  for (const g of gifts) {
+    const claims = db.claims.filter(c => c.foodId === g.foodId && c.status !== 'cancelled');
+    for (const c of claims) if (me.id === g.userId || me.id === c.userId || me.id === c.volunteerId) { add(g.userId, 'Gave this food'); add(c.userId, 'Receives this food'); add(c.volunteerId, 'Carries this food'); }
+  }
+  return [...out].map(([id, why]) => ({ id, why }));
+}
+export const talkOf = (db: DB, postId: string, a: string, b: string) => db.talks.find(t => t.postId === postId && t.people.includes(a) && t.people.includes(b));
+export const talkTitle = (db: DB, p?: Post) => !p ? 'a message' : p.foodId ? db.foods.find(f => f.id === p.foodId)?.name ?? 'a gift' : p.need ? `${meals(p.need)} needed` : p.text;
+export const MAX_TEXT = 300;
+/** Finds a Bangladeshi mobile number, also when it is written with spaces, dashes or Bangla digits. */
+export const hasPhone = (text: string) => /(?:^|\D)(?:880|0)?1[3-9]\d{8}(?!\d)/.test(text.replace(/[০-৯]/g, d => String(d.charCodeAt(0) - 0x9e6)).replace(/(\d)[\s().-]+(?=\d)/g, '$1'));
+
+/* ---------- Choices in the food forms ---------- */
+
+export const DISHES: [Art, string][] = [['biryani', 'Biryani'], ['khichuri', 'Khichuri'], ['polao', 'Polao'], ['roast', 'Meat curry'], ['dal', 'Dal'], ['sabji', 'Vegetables'], ['paratha', 'Bread'], ['sweets', 'Sweets']];
+export const COOKED: [number, string][] = [[0, 'Just now'], [30, '30 minutes ago'], [60, '1 hour ago'], [120, '2 hours ago'], [180, '3 hours ago'], [360, '6 hours ago'], [720, '12 hours ago']];
+
 /* ---------- Words ---------- */
+
+export function ago(ms: number) { const m = Math.floor(ms / MIN); return m < 1 ? 'now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)}h ago`; }
 
 export const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/\s/g, ' ');
 export function countdown(ms: number) {

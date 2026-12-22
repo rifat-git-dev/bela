@@ -1,5 +1,5 @@
 import { HOUR, MIN, SALE_STOPS_BEFORE } from './rules';
-import type { Art, Claim, DB, Food, Mode, Role, Settings, Storage, User } from './types';
+import type { Art, Claim, DB, Food, Mode, Post, Role, Settings, Storage, Talk, User } from './types';
 
 /* Everyone and everything here is made up for the demonstration. */
 
@@ -38,15 +38,31 @@ export function sampleFoods(now: number): Food[] {
   ];
 }
 
+export const newPost = (p: Pick<Post, 'topic' | 'userId' | 'text' | 'at'> & Partial<Post>): Post => ({ id: newId(), foodId: null, need: 0, forId: null, reports: [], removed: false, ...p });
+/** A few messages in every topic, so the chat does not open empty. */
+export function samplePosts(foods: Food[], now: number): Post[] {
+  const say = (topic: Post['topic'], userId: string, min: number, text: string, more: Partial<Post> = {}) => newPost({ topic, userId, text, at: now - min * MIN, ...more });
+  const gift = (key: string, min: number, text: string) => foods.filter(f => f.id.startsWith(key + '-')).slice(-1).map(f => say('gifts', f.donorId, min, text, { foodId: f.id }));
+  return [
+    ...gift('sabji', 34, 'Cooked for a lunch that finished early.'), ...gift('dal', 21, 'Two pots left after dinner. Please bring a lid.'),
+    say('gifts', 'rafi', 15, 'I will pay extra if someone sells me the gifted roast.', { reports: ['tania'] }), ...gift('roast', 9, 'The wedding is over and this is still hot.'),
+    say('needs', 'nodi', 26, '35 children are here tonight. Rice or khichuri would be perfect.', { need: 35 }), say('needs', 'dhansiri', 12, 'Soft food is best for our elders. Dal is always welcome.', { need: 18 }),
+    say('safety', 'tania', 48, 'Can I keep khichuri for tomorrow morning?'), say('safety', 'megh', 45, 'Put it in the fridge soon in a closed box. Heat it until it steams before you eat.'),
+    say('safety', 'farhana', 40, 'If food smells or looks wrong, do not serve it. Report it and I will check.'),
+    say('rides', 'sadia', 30, 'I have a rickshaw van tonight, so big pots are fine.'), say('rides', 'imran', 18, 'I am near Farmgate and free for one more trip.'),
+  ];
+}
+
 export function seed(now: number): DB {
-  const foods = sampleFoods(now), find = (k: string) => foods.find(f => f.id.startsWith(k + '-'))!;
+  const foods = sampleFoods(now), posts = samplePosts(foods, now), find = (k: string) => foods.find(f => f.id.startsWith(k + '-'))!;
   const old: Food = { ...find('biryani'), id: 'old-tehari', donorId: 'shondhya', name: 'Beef tehari', mode: 'give', price: 0, was: 0, total: 20, safeAt: now - 3 * HOUR, cookedAt: now - 7 * HOUR, saleEnds: 0 };
   const c = (food: Food, userId: string, qty: number, status: Claim['status'], volunteerId: string | null = null, feedback: Claim['feedback'] = null): Claim => {
     const kind = status === 'reserved' || status === 'collected' ? 'sale' : 'gift';
     return { id: newId(), foodId: food.id, userId, kind, qty, price: kind === 'sale' ? food.price : 0, status, volunteerId, pickupCode: newCode(), dropCode: newCode(), at: now - 20 * MIN, feedback };
   };
+  const talk = (key: string, a: string, b: string, first: string, reply: string): Talk => ({ id: newId(), postId: posts.find(p => p.foodId === find(key).id)!.id, people: [a, b], reportedBy: [], closed: false, lines: [{ userId: a, text: first, at: now - 8 * MIN }, { userId: b, text: reply, at: now - 6 * MIN }] });
   return {
-    users: structuredClone(USERS), foods: [...foods, old], settings: structuredClone(SETTINGS),
+    users: structuredClone(USERS), foods: [...foods, old], posts, talks: [talk('sabji', 'imran', 'megh', 'I can be there in 15 minutes. Which gate should I use?', 'The side gate, next to the kitchen. The pot is ready.'), talk('dal', 'pathshala', 'alo', 'Do you have a big pot with a lid?', 'Yes, we will send one with the volunteer.')], settings: structuredClone(SETTINGS),
     claims: [
       c(find('dal'), 'alo', 10, 'requested'), c(find('sabji'), 'asha', 8, 'assigned', 'imran'),
       c(find('roast'), 'shapla', 9, 'delivered', 'sadia', { good: true, note: '', solved: true }), c(find('khichuri'), 'rafi', 12, 'collected'),
