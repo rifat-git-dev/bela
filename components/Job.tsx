@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { CodeEntry, Dish } from './Bits';
+import { About, CodeEntry, Dish } from './Bits';
 import { STORAGE, clock, meals, ranOut, short, travelMin } from '@/lib/rules';
 import { cancel, deliver, handOver, pickUp, rate, reject, takeJob, useBela } from '@/lib/store';
 import type { Claim } from '@/lib/types';
@@ -23,6 +23,7 @@ export default function Job({ claim: c }: { claim: Claim }) {
   return <li className="job"><span className="thumb"><Dish art={f.art} /></span><div>
     <div className="top"><h3>{meals(c.qty)} of {f.name}</h3>{['reserved', 'requested', 'assigned', 'picked'].includes(c.status) && !late && <b className="num">{short(f.safeAt - now)} left</b>}</div>
     <p>{kitchen ? `For ${to.name}, ${to.area}` : c.kind === 'sale' ? `From ${from.name}, ${from.area}` : `From ${from.name}, ${from.area}, to ${to.name}, ${to.area}`}</p>
+    {!late && ['reserved', 'requested', 'assigned', 'picked'].includes(c.status) && <About food={f} />}
     <p className={late || c.status === 'rejected' ? 'err' : 'soft'}>{status}{c.status === 'requested' && user.role === 'volunteer' && ` The trip takes about ${travelMin(from.area, to.area)} minutes.`}</p>
     {c.kind === 'gift' && step >= 0 && !late && <ol className="track">{STEP_NAMES.map((n, i) => <li key={n} className={i <= step ? 'on' : ''}>{n}</li>)}</ol>}
     {!late && <>

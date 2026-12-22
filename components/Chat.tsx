@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { BadgeTag, Dish } from './Bits';
-import { COOKED, DISHES, MAX_TEXT, ROLES, STORAGE, TOPICS, ago, available, canReach, clock, givenBy, isLive, isStaff, meals, peopleFor, promised, short, stageOf, talkOf, talkTitle } from '@/lib/rules';
+import { About, BadgeTag, Contains, Dish } from './Bits';
+import { COOKED, DISHES, MAX_ABOUT, MAX_TEXT, ROLES, STORAGE, TOPICS, ago, available, canReach, clock, givenBy, isLive, isStaff, meals, peopleFor, promised, short, stageOf, talkOf, talkTitle } from '@/lib/rules';
 import { askFood, claimFood, markSeen, planFood, removePost, reportPost, reportTalk, say, sendGift, sendTalk, sendText, useBela, type NewFood } from '@/lib/store';
 import type { DB, Post, Storage, Topic } from '@/lib/types';
 
@@ -19,6 +19,7 @@ function Gift({ post, close }: { post: Post; close: () => void }) {
   return <div className="gift">
     <Dish art={f.art} />
     <div><b>{f.name}</b><p>{open ? <><span className="is-give">{n} of {f.total} left</span>, good for {short(f.safeAt - now)}</> : s === 'gone' ? 'Every meal has a home.' : 'This gift has ended.'}</p>{to && <p>For {to.name}{open && ', and the rest for anyone'}</p>}</div>
+    {open && <div className="full"><About food={f} /></div>}
     {mine ? <p className="full"><b>{mine.status === 'delivered' ? `${meals(mine.qty)} received.` : mine.status === 'rejected' ? 'The volunteer refused this food.' : `${meals(mine.qty)} coming to you.`}</b> <Link className="link" href="/my" onClick={close}>My requests</Link></p>
       : why ? <p className="full"><b>{why}</b></p>
       : open && user?.role === 'shelter' ? <div className="full acts"><Step value={qty} by={5} max={n} onChange={setWant} /><button className="btn good" onClick={() => { if (!claimFood(f.id, qty)) say(`${meals(qty)} on the way to you. We are looking for a volunteer.`); }}>Receive {qty}</button></div> : null}
@@ -33,12 +34,14 @@ function Need({ post, onGift }: { post: Post; onGift: () => void }) {
 
 function GiftForm({ forId, back }: { forId: string | null; back: (sent: boolean) => void }) {
   const { db, now } = useBela(), need = db?.posts.find(p => p.id === forId), to = need && db!.users.find(u => u.id === need.userId);
-  const [v, setV] = useState<NewFood>({ name: 'Biryani', art: 'biryani', total: need ? need.need - promised(db!, need) : 20, cookedAgo: 30, storage: 'hot', mode: 'give', price: 0, was: 0 });
+  const [v, setV] = useState<NewFood>({ name: 'Biryani', about: DISHES[0][2], has: null, art: 'biryani', total: need ? need.need - promised(db!, need) : 20, cookedAgo: 30, storage: 'hot', mode: 'give', price: 0, was: 0 });
   if (!db) return null;
   const put = (p: Partial<NewFood>) => setV(o => ({ ...o, ...p })), plan = planFood(v, db.settings, now);
   return <form className="giftform" onSubmit={e => { e.preventDefault(); if (!sendGift(v, forId)) { say(to ? `Thank you. ${to.name} can see your gift.` : 'Your gift is in the chat.'); back(true); } }}>
     <h3>{to ? `A gift for ${to.name}` : 'Gift food'}</h3>
-    <fieldset><legend>What is it?</legend><div className="foods">{DISHES.map(([art, name]) => <label className="pick" key={art}><input type="radio" name="chat-art" checked={v.art === art} onChange={() => put({ art, name })} /><span><Dish art={art} />{name}</span></label>)}</div></fieldset>
+    <fieldset><legend>What is it?</legend><div className="foods">{DISHES.map(([art, name, about]) => <label className="pick" key={art}><input type="radio" name="chat-art" checked={v.art === art} onChange={() => put({ art, name, about, has: null })} /><span><Dish art={art} />{name}</span></label>)}</div></fieldset>
+    <label className="field"><span>Describe it</span><input className="input" value={v.about} maxLength={MAX_ABOUT} onChange={e => put({ about: e.target.value })} /></label>
+    <fieldset><legend>What is in it?</legend><Contains value={v.has} onChange={has => put({ has })} /></fieldset>
     <div className="line2"><span>How many meals?</span><Step value={v.total} by={5} max={1000} onChange={total => put({ total })} /></div>
     <label className="line2"><span>Cooked</span><select className="input" value={v.cookedAgo} onChange={e => put({ cookedAgo: +e.target.value })}>{COOKED.map(([m, t]) => <option key={m} value={m}>{t}</option>)}</select></label>
     <label className="line2"><span>Kept</span><select className="input" value={v.storage} onChange={e => put({ storage: e.target.value as Storage })}>{(Object.keys(STORAGE) as Storage[]).map(k => <option key={k} value={k}>{STORAGE[k]}</option>)}</select></label>

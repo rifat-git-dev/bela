@@ -1,5 +1,5 @@
 import { HOUR, MIN, SALE_STOPS_BEFORE } from './rules';
-import type { Art, Claim, DB, Food, Mode, Post, Role, Settings, Storage, Talk, User } from './types';
+import type { Art, Claim, DB, Food, Mode, Part, Post, Role, Settings, Storage, Talk, User } from './types';
 
 /* Everyone and everything here is made up for the demonstration. */
 
@@ -24,11 +24,23 @@ export const DEMO: string[] = ['megh', 'tania', 'alo', 'imran', 'farhana', 'admi
 export const newId = () => Math.random().toString(36).slice(2, 10);
 export const newCode = () => String(Math.floor(1000 + Math.random() * 9000));
 
+/** What each sample dish is, and what is in it. */
+const ABOUT: Record<Art, [string, Part[]]> = {
+  roast: ['Chicken in a thick, slightly sweet gravy. Good with plain rice.', ['chicken', 'milk']],
+  dal: ['Yellow lentils with garlic. Soft, so it suits children and elders.', []],
+  khichuri: ['Roasted lentils and rice cooked together, with boiled egg on top.', ['egg']],
+  biryani: ['Fragrant rice layered with mutton and potato. A little spicy.', ['mutton', 'milk']],
+  sabji: ['Carrot, beans and cauliflower with light spices.', []],
+  polao: ['Fragrant rice cooked in ghee, with green peas. Not spicy.', ['milk']],
+  paratha: ['Flat bread fried in oil. Eat it with dal or vegetables.', []],
+  sweets: ['Soft white milk balls in sugar syrup. Very sweet.', ['milk']],
+};
+
 /** Tonight's food, always placed around the current time so the demo never opens on an empty plate. */
 export function sampleFoods(now: number): Food[] {
   const f = (id: string, donorId: string, name: string, art: Art, total: number, left: number, mode: Mode, price = 0, was = 0, storage: Storage = 'hot'): Food => {
     const safeAt = now + left * MIN;
-    return { id: id + '-' + newId(), donorId, name, art, total, safeAt, cookedAt: safeAt - SETTINGS.hours[storage] * HOUR, storage, mode, price, was, saleEnds: mode === 'give' ? 0 : safeAt - SALE_STOPS_BEFORE[mode], hidden: false };
+    return { id: id + '-' + newId(), donorId, name, about: ABOUT[art][0], has: ABOUT[art][1], art, total, safeAt, cookedAt: safeAt - SETTINGS.hours[storage] * HOUR, storage, mode, price, was, saleEnds: mode === 'give' ? 0 : safeAt - SALE_STOPS_BEFORE[mode], hidden: false };
   };
   return [
     f('roast', 'nobanno', 'Chicken roast', 'roast', 24, 38, 'give'), f('dal', 'pathshala', 'Mug dal', 'dal', 30, 67, 'give'),
@@ -55,7 +67,7 @@ export function samplePosts(foods: Food[], now: number): Post[] {
 
 export function seed(now: number): DB {
   const foods = sampleFoods(now), posts = samplePosts(foods, now), find = (k: string) => foods.find(f => f.id.startsWith(k + '-'))!;
-  const old: Food = { ...find('biryani'), id: 'old-tehari', donorId: 'shondhya', name: 'Beef tehari', mode: 'give', price: 0, was: 0, total: 20, safeAt: now - 3 * HOUR, cookedAt: now - 7 * HOUR, saleEnds: 0 };
+  const old: Food = { ...find('biryani'), id: 'old-tehari', donorId: 'shondhya', name: 'Beef tehari', about: 'Rice cooked with small pieces of beef in mustard oil.', has: ['beef'], mode: 'give', price: 0, was: 0, total: 20, safeAt: now - 3 * HOUR, cookedAt: now - 7 * HOUR, saleEnds: 0 };
   const c = (food: Food, userId: string, qty: number, status: Claim['status'], volunteerId: string | null = null, feedback: Claim['feedback'] = null): Claim => {
     const kind = status === 'reserved' || status === 'collected' ? 'sale' : 'gift';
     return { id: newId(), foodId: food.id, userId, kind, qty, price: kind === 'sale' ? food.price : 0, status, volunteerId, pickupCode: newCode(), dropCode: newCode(), at: now - 20 * MIN, feedback };

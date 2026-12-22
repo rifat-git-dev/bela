@@ -5,6 +5,9 @@ export type Storage = 'hot' | 'chilled' | 'counter';
 export type Mode = 'give' | 'both' | 'sell';
 export type Stage = 'sale' | 'give' | 'gone' | 'over';
 
+/** What people may need to avoid because of health or faith. */
+export type Part = 'beef' | 'mutton' | 'chicken' | 'fish' | 'egg' | 'milk' | 'nuts';
+
 export interface User {
   id: string; name: string; role: Role; area: string;
   /** Shelters must be checked by a moderator before they can ask for food. */
@@ -14,7 +17,7 @@ export interface User {
 }
 
 export interface Food {
-  id: string; donorId: string; name: string; art: Art; total: number;
+  id: string; donorId: string; name: string; about: string; has: Part[]; art: Art; total: number;
   cookedAt: number; safeAt: number; storage: Storage;
   mode: Mode; price: number; was: number; saleEnds: number; hidden: boolean;
 }

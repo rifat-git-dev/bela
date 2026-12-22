@@ -1,4 +1,4 @@
-import type { Art, Claim, DB, Food, Post, Role, Stage, Storage, Topic, User } from './types';
+import type { Art, Claim, DB, Food, Part, Post, Role, Stage, Storage, Topic, User } from './types';
 
 export const MIN = 60_000, HOUR = 60 * MIN;
 
@@ -113,7 +113,15 @@ export const hasPhone = (text: string) => /(?:^|\D)(?:880|0)?1[3-9]\d{8}(?!\d)/.
 
 /* ---------- Choices in the food forms ---------- */
 
-export const DISHES: [Art, string][] = [['biryani', 'Biryani'], ['khichuri', 'Khichuri'], ['polao', 'Polao'], ['roast', 'Meat curry'], ['dal', 'Dal'], ['sabji', 'Vegetables'], ['paratha', 'Bread'], ['sweets', 'Sweets']];
+/** Picture, name, and a first description that the kitchen can change. */
+export const DISHES: [Art, string, string][] = [
+  ['biryani', 'Biryani', 'Spiced rice cooked with meat.'], ['khichuri', 'Khichuri', 'Rice and lentils cooked soft together.'], ['polao', 'Polao', 'Fragrant plain rice with light spices.'], ['roast', 'Meat curry', 'Meat in a thick, spiced gravy.'],
+  ['dal', 'Dal', 'Cooked lentils. Soft and easy to eat.'], ['sabji', 'Vegetables', 'Mixed vegetables with light spices.'], ['paratha', 'Bread', 'Flat bread fried on a pan.'], ['sweets', 'Sweets', 'Soft sweets in sugar syrup.'],
+];
+export const PARTS: Record<Part, string> = { beef: 'Beef', mutton: 'Mutton', chicken: 'Chicken', fish: 'Fish', egg: 'Egg', milk: 'Milk', nuts: 'Nuts' };
+export const MAX_ABOUT = 120;
+/** One plain sentence about what is in the food. */
+export const contents = (f: Food) => f.has.length ? `Contains ${f.has.map(p => PARTS[p].toLowerCase()).join(', ').replace(/, ([^,]+)$/, ' and $1')}.` : 'The kitchen says it has no meat, fish, egg, milk or nuts.';
 export const COOKED: [number, string][] = [[0, 'Just now'], [30, '30 minutes ago'], [60, '1 hour ago'], [120, '2 hours ago'], [180, '3 hours ago'], [360, '6 hours ago'], [720, '12 hours ago']];
 
 /* ---------- Words ---------- */

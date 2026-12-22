@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { memo, useState, type ReactNode } from 'react';
 import { foodArt } from '@/lib/art';
-import { badgeFor, type Badge } from '@/lib/rules';
-import type { Art, Role } from '@/lib/types';
+import { PARTS, badgeFor, contents, type Badge } from '@/lib/rules';
+import type { Art, Food, Part, Role } from '@/lib/types';
 import { useBela } from '@/lib/store';
 
 export const Dish = memo(function Dish({ art }: { art: Art }) { return <svg viewBox="-46 -46 92 92" aria-hidden="true" dangerouslySetInnerHTML={{ __html: foodArt(art) }} />; });
@@ -19,6 +19,15 @@ export const Vessel = ({ id, size }: { id: Badge['id']; size?: number }) => {
   }[id]}</svg>;
 };
 export const BadgeTag = ({ given }: { given: number }) => { const b = badgeFor(given); return b && <span className="badge" title={`${b.means}: ${b.at} meals gifted`}><Vessel id={b.id} />{b.name} badge</span>; };
+
+/** What the food is, then what is in it. */
+export const About = ({ food }: { food: Food }) => <p className="about-food">{food.about} <b>{contents(food)}</b></p>;
+
+/** Kitchens must answer this: tick what is in the food, or say that none of it is. */
+export function Contains({ value, onChange }: { value: Part[] | null; onChange: (has: Part[]) => void }) {
+  return <div className="parts">{(Object.keys(PARTS) as Part[]).map(p => <label className="pick" key={p}><input type="checkbox" checked={!!value?.includes(p)} onChange={e => onChange(e.target.checked ? [...(value ?? []), p] : (value ?? []).filter(x => x !== p))} /><span>{PARTS[p]}</span></label>)}
+    <label className="pick"><input type="checkbox" checked={value?.length === 0} onChange={() => onChange([])} /><span>None of these</span></label></div>;
+}
 
 export function CodeEntry({ label, button, onEnter }: { label: string; button: string; onEnter: (code: string) => string }) {
   const [code, setCode] = useState(''), [err, setErr] = useState('');

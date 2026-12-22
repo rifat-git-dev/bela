@@ -1,14 +1,14 @@
 'use client';
 import { useSyncExternalStore } from 'react';
-import { HOUR, MAX_TEXT, MIN, SALE_STOPS_BEFORE, available, canReach, hasPhone, isLive, isOpen, isStaff, peopleFor, promised, ranOut, stageOf, talkOf } from './rules';
+import { HOUR, MAX_ABOUT, MAX_TEXT, MIN, SALE_STOPS_BEFORE, available, canReach, hasPhone, isLive, isOpen, isStaff, peopleFor, promised, ranOut, stageOf, talkOf } from './rules';
 import { newCode, newId, newPost, sampleFoods, samplePosts, seed } from './seed';
-import type { Art, Claim, DB, Food, Mode, Role, Settings, Storage, Topic, User } from './types';
+import type { Art, Claim, DB, Food, Mode, Part, Role, Settings, Storage, Topic, User } from './types';
 
 /* Phase 1 keeps the records in this browser. Every rule is checked here again,
    so hiding a button is never the only control. Phase 2 moves these actions to a server. */
 
 interface State { db: DB | null; userId: string | null; now: number; ahead: number; toast: string; seen: Record<string, number> }
-const KEY = 'bela:data:v2', WHO = 'bela:user:v1', SEEN = 'bela:seen:v2';
+const KEY = 'bela:data:v3', WHO = 'bela:user:v1', SEEN = 'bela:seen:v2';
 let state: State = { db: null, userId: null, now: 0, ahead: 0, toast: '', seen: {} };
 const blank = state, listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach(l => l()); };
@@ -64,7 +64,8 @@ export function freshEvening() {
 export function startOver() { const db = seed(Date.now()); localStorage.setItem(KEY, JSON.stringify(db)); localStorage.removeItem(SEEN); signOut(); set({ db, seen: {} }); setAhead(0); say('The demo is back to the beginning.'); }
 
 /* ---------- Kitchens ---------- */
-export interface NewFood { name: string; art: Art; total: number; cookedAgo: number; storage: Storage; mode: Mode; price: number; was: number }
+/** `has` stays null until the kitchen answers, so nobody skips it by accident. */
+export interface NewFood { name: string; about: string; has: Part[] | null; art: Art; total: number; cookedAgo: number; storage: Storage; mode: Mode; price: number; was: number }
 /** Shared by the form and the save action, so both always agree. */
 export function planFood(v: NewFood, s: Settings, now: number) {
   const cookedAt = now - v.cookedAgo * MIN, safeAt = cookedAt + s.hours[v.storage] * HOUR, left = safeAt - now;
@@ -72,7 +73,9 @@ export function planFood(v: NewFood, s: Settings, now: number) {
   const time = left < 30 * MIN ? 'This food has too little safe time left to hand over.' : v.mode !== 'give' && saleEnds - now < 10 * MIN ? 'There is not enough time left to sell this. Gift it instead.' : '';
   const price = v.mode === 'give' ? '' : v.was <= 0 ? 'Enter the usual price.' : v.price <= 0 ? 'Enter your price.' : v.price > maxPrice ? `The price can be ৳${maxPrice} at most, ${s.maxPricePercent}% of the usual price.` : '';
   const name = v.name.trim() ? '' : 'Give the food a name.', total = v.total >= 1 && v.total <= 1000 && Number.isInteger(v.total) ? '' : 'Enter a number from 1 to 1000.';
-  return { cookedAt, safeAt, saleEnds, maxPrice, errors: { name, total, time, price } };
+  const about = !v.about.trim() ? 'Describe the food in a few words.' : v.about.length > MAX_ABOUT ? `Keep the description under ${MAX_ABOUT} letters.` : hasPhone(v.about) ? 'Keep phone numbers out of the description.' : '';
+  const has = v.has ? '' : 'Tick what is in the food, or None of these.';
+  return { cookedAt, safeAt, saleEnds, maxPrice, errors: { name, about, has, total, time, price } };
 }
 /** Puts new food on Bela. A gift is also announced in the chat. */
 function addFood(db: DB, me: User, v: NewFood, now: number, text = '', forId: string | null = null): Food | string {
@@ -80,7 +83,7 @@ function addFood(db: DB, me: User, v: NewFood, now: number, text = '', forId: st
   const p = planFood(v, db.settings, now), bad = Object.values(p.errors).find(Boolean);
   if (bad) return bad;
   const free = v.mode === 'give';
-  const f: Food = { id: newId(), donorId: me.id, name: v.name.trim(), art: v.art, total: v.total, storage: v.storage, mode: v.mode, cookedAt: p.cookedAt, safeAt: p.safeAt, saleEnds: p.saleEnds, price: free ? 0 : v.price, was: free ? 0 : v.was, hidden: false };
+  const f: Food = { id: newId(), donorId: me.id, name: v.name.trim(), about: v.about.trim(), has: v.has!, art: v.art, total: v.total, storage: v.storage, mode: v.mode, cookedAt: p.cookedAt, safeAt: p.safeAt, saleEnds: p.saleEnds, price: free ? 0 : v.price, was: free ? 0 : v.was, hidden: false };
   db.foods.push(f); if (free) db.posts.push(newPost({ topic: 'gifts', userId: me.id, text, at: now, foodId: f.id, forId }));
   return f;
 }

@@ -34,6 +34,7 @@ A pop-up chat with four topics: Gifts, Needs, Food safety and Volunteers. Kitche
 
 ## Main rules
 
+- Every food has a short description, and the kitchen must say whether it has beef, mutton, chicken, fish, egg, milk or nuts.
 - Available meals = total − every order and request that was not cancelled.
 - A sale stops early so the rest can still reach a shelter as a gift.
 - A shelter can only request food that can arrive before its safe time ends.

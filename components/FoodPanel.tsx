@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { BadgeTag } from './Bits';
+import { About, BadgeTag } from './Bits';
 import { available, canReach, clock, countdown, givenBy, isLive, meals, stageOf } from '@/lib/rules';
 import { claimFood, say, useBela } from '@/lib/store';
 import type { Food } from '@/lib/types';
@@ -17,6 +17,7 @@ export default function FoodPanel({ food: f }: { food: Food }) {
   const go = () => { if (!claimFood(f.id, qty)) { say(free ? `${meals(qty)} requested. We are looking for a volunteer.` : `${meals(qty)} saved for you. Pay ৳${qty * f.price} in cash when you collect.`); setWant(null); } };
   return <section className="panel" aria-label="Chosen food">
     <h2>{f.name}</h2><p className="soft">{from.name}, {from.area}</p><BadgeTag given={givenBy(db, from)} />
+    <About food={f} />
     <p className="left"><b>{countdown(f.safeAt - now)}</b> left to eat it safely</p>
     <p className="terms">{s === 'sale' ? <><strong>৳{f.price} a meal</strong>, usually ৳{f.was}. {f.mode === 'both' ? `Whatever is unsold at ${clock(f.saleEnds)} goes to shelters as a gift.` : `On sale until ${clock(f.saleEnds)}.`}</>
       : s === 'give' ? <><strong>A gift for shelters.</strong> Nothing to pay. {f.saleEnds ? 'The sale is over.' : 'The kitchen is gifting all of it.'}</> : s === 'gone' ? <><strong>Every meal has a home.</strong> Choose another dish.</> : <><strong>Time is up.</strong> This food is no longer offered.</>}</p>

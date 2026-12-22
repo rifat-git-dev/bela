@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { memo, useState, type CSSProperties } from 'react';
-import { Only, Vessel } from '@/components/Bits';
+import { About, Only, Vessel } from '@/components/Bits';
 import Job from '@/components/Job';
 import { potArt } from '@/lib/art';
 import { HOUR, MIN, available, badgeFor, clock, givenBy, isLive, isOpen, meals, nextBadge, ranOut, short, stageOf } from '@/lib/rules';
@@ -23,6 +23,7 @@ function Kitchen() {
         <Link className="pot" href="/give/new" style={{ '--w': '116px' } as CSSProperties}><svg viewBox="0 0 200 212" aria-hidden="true"><path d="M22 66H178V78Q190 130 174 172Q164 206 128 208H72Q36 206 26 172Q10 130 22 78ZM10 58H190Q196 58 196 64T190 71H10Q4 71 4 64T10 58Z" fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="12 10" /><path d="M100 104V168M68 136H132" stroke="#fff" strokeWidth="11" strokeLinecap="round" /></svg><b>Add food</b><small>Takes a minute</small></Link></div></div>
     <div className="under"><div>
       {f && s && <section><h2>{f.name}</h2><p className="soft">{s === 'sale' ? `On sale for ৳${f.price} until ${clock(f.saleEnds)}.` : s === 'give' ? `A gift for shelters until ${clock(f.safeAt)}.` : s === 'gone' ? 'Every meal has a home.' : 'No longer offered.'}{s === 'sale' && f.mode === 'both' && ' After that, the rest becomes a gift for shelters.'}</p>
+        <About food={f} />
         <dl className="facts num"><div><dt>Left</dt><dd>{available(db, f)}</dd></div><div><dt>For shelters</dt><dd>{sum('gift')}</dd></div><div><dt>Sold</dt><dd>{sum('sale')}</dd></div></dl>
         {isLive(s) && <div className="acts">{s === 'sale' && <button className="btn good" onClick={() => giveRest(f.id)}>Gift the rest now</button>}<button className="btn plain" onClick={() => { if (confirm(`Take down ${f.name}? People will no longer see it.`)) takeDown(f.id); }}>Take it down</button></div>}</section>}
       <section className="gap"><h2>Waiting for you</h2>{waiting.length ? <ul className="rows" style={{ marginTop: 12 }}>{waiting.map(c => <Job key={c.id} claim={c} />)}</ul> : <p className="sub">Nobody is waiting. New orders and requests appear here.</p>}</section></div>
