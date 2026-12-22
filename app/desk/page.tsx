@@ -1,0 +1,17 @@
+'use client';
+import { Only } from '@/components/Bits';
+import { canReach, isLive, meals, short, stageOf } from '@/lib/rules';
+import { assign, setPaused, solve, takeDown, useBela, verify } from '@/lib/store';
+
+function Desk() {
+  const { db, now } = useBela(); if (!db) return null;
+  const who = (id: string) => db.users.find(u => u.id === id)!, food = (id: string) => db.foods.find(f => f.id === id)!;
+  const shelters = db.users.filter(u => u.role === 'shelter' && !u.verified), problems = db.claims.filter(c => c.feedback && !c.feedback.good && !c.feedback.solved), volunteers = db.users.filter(u => u.role === 'volunteer' && !u.suspended);
+  const stuck = db.claims.filter(c => c.status === 'requested' && canReach(food(c.foodId), who(food(c.foodId).donorId).area, who(c.userId).area, now)), live = db.foods.filter(f => isLive(stageOf(db, f, now))).sort((a, b) => a.safeAt - b.safeAt), n = shelters.length + problems.length + stuck.length;
+  return <div className="wrap"><h1>{n ? `${n} thing${n === 1 ? '' : 's'} to do` : 'All done'}</h1><p className="lead">{n ? 'Start at the top.' : 'New shelters, problems and waiting deliveries appear here.'}</p>
+    {stuck.length > 0 && <section><h2>Needs a volunteer</h2><ul className="rows" style={{ marginTop: 12 }}>{stuck.map(c => { const f = food(c.foodId); return <li className="item" key={c.id}><div><h3>{meals(c.qty)} of {f.name}</h3><p className="soft">{who(f.donorId).area} to {who(c.userId).name}, {who(c.userId).area}. {short(f.safeAt - now)} left.</p></div><select className="input" value="" aria-label={`Choose a volunteer for ${f.name}`} onChange={e => assign(c.id, e.target.value)}><option value="" disabled>Choose a volunteer</option>{volunteers.map(v => <option key={v.id} value={v.id}>{v.name}, {v.area}</option>)}</select></li>; })}</ul></section>}
+    {problems.length > 0 && <section className="gap"><h2>Problems with food</h2><ul className="rows" style={{ marginTop: 12 }}>{problems.map(c => { const f = food(c.foodId), k = who(f.donorId); return <li className="item" key={c.id}><div><h3>{f.name} from {k.name}</h3><p>{c.feedback!.note}</p><p className="soft">For {who(c.userId).name}</p></div><div className="acts"><button className="btn small" onClick={() => solve(c.id)}>Mark as solved</button><button className="btn small plain" onClick={() => setPaused(k.id, !k.suspended)}>{k.suspended ? 'Allow kitchen again' : 'Pause kitchen'}</button></div></li>; })}</ul></section>}
+    {shelters.length > 0 && <section className="gap"><h2>New shelters to check</h2><p className="sub">Call or visit first. An approved shelter can ask for gifted food.</p><ul className="rows">{shelters.map(u => <li className="item" key={u.id}><div><h3>{u.name}</h3><p className="soft">{u.area}</p></div><button className="btn small" onClick={() => verify(u.id)}>Approve</button></li>)}</ul></section>}
+    <section className="gap"><h2>Food on Bela now</h2>{live.length ? <ul className="rows" style={{ marginTop: 12 }}>{live.map(f => <li className="item" key={f.id}><div><h3>{f.name}</h3><p className="soft">{who(f.donorId).name}. {short(f.safeAt - now)} left.</p></div><button className="btn small plain" onClick={() => { if (confirm(`Take down ${f.name}?`)) takeDown(f.id); }}>Take down</button></li>)}</ul> : <p className="sub">No food at the moment.</p>}</section></div>;
+}
+export default function Page() { return <Only roles={['moderator', 'super']}><Desk /></Only>; }
