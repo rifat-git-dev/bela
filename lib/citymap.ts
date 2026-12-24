@@ -27,11 +27,14 @@ const NAMELESS = /shield|^poi|name-path|^label_|airport/;
 const get = (k: string) => ['get', k];
 /** One checked name per road or lake. Anything else stays without a name. */
 const named = (list: Record<string, [string, string]>, bangla: boolean) => ['match', ['coalesce', get('name:en'), get('name_en'), ''], ...Object.entries(list).flatMap(([k, v]) => [k, v[bangla ? 1 : 0]]), ''];
-/* Where a marker sits around its area, in pixels. The last place is the person's own pin with the word beside it. */
-export const SPREAD = [[0, 0], [56, 0], [28, 66], [-56, 0], [-28, 66], [84, 66]], ME = SPREAD.length;
-const COVER = 56, MARKS = [...SPREAD.map(([x, y]) => [x, y + 10]), [20, -21]];
-export const marks = (list: [LonLat, number][]) => ({ type: 'FeatureCollection' as const, features: list.map(([at, n]) => ({ type: 'Feature' as const, properties: { n, shape: n === ME ? 'MI' : 'M' }, geometry: { type: 'Point' as const, coordinates: at } })) });
-const LEVELS = [[1, 10, 15, 'Noto Sans Bold'], [2, 11.8, 13.5, 'Noto Sans Regular'], [3, 13.2, 13, 'Noto Sans Regular']] as const;
+/* Where the food of one area stands, in pixels. A phone has little height, so there the food stands in a row. */
+export const SPREAD = [[0, 0], [56, 0], [28, 66], [-56, 0], [-28, 66], [84, 66]], ROW = [[0, 0], [50, 0], [100, 0], [-50, 0], [0, 64], [50, 64]];
+/** Room that a marker or a tag needs: the area, the middle of the room from there in pixels, and its height. */
+export interface Room { at: LonLat; x: number; y: number; size: number; shape: string }
+export const marks = (list: Room[]) => ({ type: 'FeatureCollection' as const, features: list.map(({ at, x, y, size, shape }) => ({ type: 'Feature' as const, properties: { size, shape, at: [x / size, y / size] }, geometry: { type: 'Point' as const, coordinates: at } })) });
+/** The letter height of a big area name at a zoom level. */
+export const nameSize = (zoom: number) => 13 + Math.max(0, Math.min(5, zoom - 10));
+const LEVELS = [[1, 9, 15, 'Noto Sans Bold'], [2, 11.8, 13.5, 'Noto Sans Regular'], [3, 13.2, 13, 'Noto Sans Regular']] as const;
 
 /** The base map in one language and theme, with our own area names and an empty line for the trip. */
 export function cityStyle(base: StyleSpecification, dark: boolean, bangla: boolean): StyleSpecification {
@@ -47,10 +50,10 @@ export function cityStyle(base: StyleSpecification, dark: boolean, bangla: boole
   const paint = (level: number) => ({ 'text-color': level === 1 ? '#2d0b14' : '#5d3b43', 'text-halo-color': '#fff', 'text-halo-width': 1.6 });
   const look = (big: number, font: string) => ({ 'text-field': text(get(bangla ? 'bn' : 'en')), 'text-font': [font], 'text-size': ['interpolate', ['linear'], ['zoom'], 10, big - 2, 15, big + 3], 'text-max-width': 8, 'text-padding': 4 });
   const symbol = (layer: object) => layers.push({ type: 'symbol', ...layer } as LayerSpecification);
-  for (const [level, minzoom, big, font] of [...LEVELS].reverse()) symbol({ id: `area-${level}`, source: 'areas', minzoom, filter: ['all', ['==', ['get', 'level'], level], ['==', ['get', 'side'], '']],
+  for (const [level, minzoom, big, font] of [...LEVELS].reverse()) symbol({ id: `area-${level}`, source: 'areas', minzoom, filter: ['all', ['==', ['get', 'level'], level], ['==', ['get', 'own'], '']],
     layout: { ...look(big, font), 'text-variable-anchor': ['center', 'left', 'right', 'top', 'bottom'], 'text-justify': 'auto' }, paint: paint(level) });
-  symbol({ id: 'covered', source: 'marks', layout: { 'text-field': ['get', 'shape'], 'text-font': ['Noto Sans Bold'], 'text-size': COVER, 'text-allow-overlap': true, 'text-offset': ['match', ['get', 'n'], ...MARKS.flatMap(([x, y], n) => [n, ['literal', [x / COVER, y / COVER]]]), ['literal', [0, 0]]] }, paint: { 'text-opacity': 0 } });
-  symbol({ id: 'area-own', source: 'areas', filter: ['!=', ['get', 'side'], ''],
-    layout: { ...look(15, 'Noto Sans Bold'), 'text-allow-overlap': true, 'text-offset': ['match', ['get', 'side'], 'up', ['literal', [0, -2.4]], 'down', ['literal', [0, 1]], ['literal', [0, 3.9]]] }, paint: paint(1) });
-  return { ...base, sources: { ...base.sources, way: { type: 'geojson', data: line([]) }, areas: { type: 'geojson', data: areaNames(new Set(), '') }, marks: { type: 'geojson', data: marks([]) } }, layers: dark ? layers.map(l => l.id.startsWith('way') ? l : night(l)) : layers };
+  symbol({ id: 'covered', source: 'marks', layout: { 'text-field': ['get', 'shape'], 'text-font': ['Noto Sans Bold'], 'text-size': ['get', 'size'], 'text-allow-overlap': true, 'text-offset': ['array', 'number', 2, ['get', 'at']] }, paint: { 'text-opacity': 0 } });
+  symbol({ id: 'area-own', source: 'areas', filter: ['==', ['get', 'own'], 'yes'],
+    layout: { ...look(15, 'Noto Sans Bold'), 'text-allow-overlap': true, 'text-offset': ['array', 'number', 2, ['get', 'at']] }, paint: paint(1) });
+  return { ...base, sources: { ...base.sources, way: { type: 'geojson', data: line([]) }, areas: { type: 'geojson', data: areaNames({}) }, marks: { type: 'geojson', data: marks([]) } }, layers: dark ? layers.map(l => l.id.startsWith('way') ? l : night(l)) : layers };
 }

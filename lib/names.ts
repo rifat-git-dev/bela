@@ -15,10 +15,10 @@ const MORE: [string, string, number, number, 1 | 2 | 3][] = [
   ['Ramna', 'রমনা', 23.7415, 90.402, 3], ['Kakrail', 'কাকরাইল', 23.7382, 90.4078, 3], ['Shantinagar', 'শান্তিনগর', 23.7398, 90.4128, 3], ['Segunbagicha', 'সেগুনবাগিচা', 23.734, 90.406, 3], ['Shahjahanpur', 'শাহজাহানপুর', 23.7415, 90.4235, 3], ['Goran', 'গোড়ান', 23.7479, 90.4365, 3], ['Maniknagar', 'মানিকনগর', 23.7225, 90.4335, 3],
   ['Bangshal', 'বংশাল', 23.7176, 90.405, 3], ['Armanitola', 'আরমানিটোলা', 23.7133, 90.4025, 3], ['Islampur', 'ইসলামপুর', 23.7098, 90.4055, 3], ['Sutrapur', 'সূত্রাপুর', 23.7064, 90.4175, 3], ['Postogola', 'পোস্তগোলা', 23.6918, 90.4287, 3], ['Shyampur', 'শ্যামপুর', 23.6862, 90.4391, 3], ['Matuail', 'মাতুয়াইল', 23.7053, 90.4606, 3],
 ];
-/** Every area name for the map. Names move aside where food, a shelter or the person already stands. */
-export const areaNames = (food: Set<string>, here: string) => ({ type: 'FeatureCollection' as const, features: [
+/** Every area name for the map. An area with a marker has its own place for the name, in letter heights, or null when there is no room. */
+export const areaNames = (own: Record<string, [number, number] | null>) => ({ type: 'FeatureCollection' as const, features: [
   ...Object.entries(AREAS).map(([en, [lat, lon]]) => [en, (SAMPLE as Record<string, string>)[en], lat, lon, 1] as const), ...MORE].map(([en, bn, lat, lon, level]) =>
-  ({ type: 'Feature' as const, properties: { en, bn, level, side: food.has(en) ? en === here ? 'low' : 'up' : en === here ? 'down' : '' }, geometry: { type: 'Point' as const, coordinates: [lon, lat] } })) });
+  ({ type: 'Feature' as const, properties: { en, bn, level, own: own[en] ? 'yes' : en in own ? 'hidden' : '', at: own[en] ?? [0, 0] }, geometry: { type: 'Point' as const, coordinates: [lon, lat] } })) });
 
 /** Rivers and lakes worth naming. Every other pond stays without a name. */
 export const WATER: Record<string, [string, string]> = {

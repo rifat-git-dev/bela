@@ -20,6 +20,8 @@ export default function MapPage() {
   useEffect(() => { const row = cards.current, card = row?.querySelector<HTMLElement>(`[data-id="${pick}"]`); if (row && card && !swiping.current) row.scrollTo({ left: card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' }); }, [pick, float]);
   /* A shelter receives food at its own address, so its area is fixed. Everyone else can look around. */
   const fixed = user?.role === 'shelter', here = fixed ? user.area : area || user?.area || '';
+  /* A new area sorts the cards again, so the row starts from the nearest food. */
+  useEffect(() => { if (!pick) cards.current?.scrollTo({ left: 0 }); }, [here]);
   /* People first see the food they can take. */
   const show = filter ?? (user?.role === 'shelter' ? 'give' : user?.role === 'buyer' ? 'sale' : 'all');
   const kitchen = (id: string) => db!.users.find(u => u.id === id)!;

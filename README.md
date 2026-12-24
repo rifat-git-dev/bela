@@ -36,7 +36,7 @@ A pop-up chat with four topics: Gifts, Needs, Food safety and Volunteers. Kitche
 
 - The map is a real street map: tiles from OpenFreeMap, data from OpenStreetMap, shown with MapLibre. It needs no key. The credit on the map must stay.
 - Routes and distances between areas are real driving routes, saved in `lib/road-km.json` and `lib/road-paths.json`. After changing `lib/areas.ts`, run `node --experimental-strip-types scripts/roads.mjs`.
-- Area, road and water names on the map come from our own checked list in `lib/names.ts`, in English and Bangla. A road or pond that is not in the list is drawn without a name.
+- Area, road and water names on the map come from our own checked list in `lib/names.ts`, in English and Bangla. A road or pond that is not in the list is drawn without a name. Names and price tags move to a free side of the food pictures (`lib/tidy.ts`).
 - Travel times assume 10 km an hour plus 15 minutes to pack, so they are estimates.
 - Everything can be read in Bangla or English. All Bangla words are in `lib/bn.ts`; what people write themselves stays as they wrote it.
 - Every food has a short description, and the kitchen must say whether it has beef, mutton, chicken, fish, egg, milk or nuts.
