@@ -1,4 +1,4 @@
-import { roadLength } from './dhaka';
+import { roadKm } from './dhaka';
 import { digits, isBangla, latin, own, tr } from './lang';
 import type { Art, Claim, DB, Food, Part, Post, Role, Stage, Storage, Topic, User } from './types';
 
@@ -16,7 +16,7 @@ export const isStaff = (u?: User | null) => u?.role === 'moderator' || u?.role =
 
 export const STORAGE: Record<Storage, string> = { hot: 'Kept hot', chilled: 'In the fridge', counter: 'On the counter' };
 
-export { AREAS, nearestArea, place, project } from './dhaka';
+export { AREAS, nearestArea } from './areas';
 
 /* ---------- Food ---------- */
 
@@ -45,8 +45,8 @@ export const ranOut = (c: Claim, f: Food, now: number) => isOpen(c) && f.safeAt 
 /* ---------- Distance ---------- */
 
 /** Planning values for this version: time to pack, and speed along the roads through traffic. */
-export const HANDOVER_MIN = 15, KM_PER_HOUR = 9;
-export const travelMin = (a: string, b: string) => Math.round(HANDOVER_MIN + roadLength(a, b) / 100 / KM_PER_HOUR * 60);
+export const HANDOVER_MIN = 15, KM_PER_HOUR = 10;
+export const travelMin = (a: string, b: string) => Math.round(HANDOVER_MIN + roadKm(a, b) / KM_PER_HOUR * 60);
 export const canReach = (f: Food, from: string, to: string, now: number) => travelMin(from, to) * MIN <= f.safeAt - now;
 
 /* ---------- Badges: only meals that really arrived at a shelter count ---------- */
